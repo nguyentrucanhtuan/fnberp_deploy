@@ -310,7 +310,7 @@ ngày chuyển quán là story 620.5, sau khi qua 620.2 (so 428 route) + 620.3 (
   `~/fnberp` tự nhắm bộ Go. Script cũng lưu một bản chính nó ở `~/fnberp/deploy-go.sh` để gọi lùi.
 - **Lùi:** `bash ~/fnberp/deploy-go.sh --rollback` — xoá `COMPOSE_FILE`, bật lại bộ NestJS. Database giữ nguyên
   (NestJS bỏ qua `goose_db_version`); hỏng dữ liệu thì khôi phục bản dump ở `~/fnberp/backups-go/` (script in lệnh).
-- **Đầu vào bắt buộc:** database NestJS đứng đúng migration 157 (`CreateAttendanceGpsPunches1783744100000`). Go nâng
+- **Đầu vào bắt buộc:** database NestJS đứng đúng migration 158 (`ZaloOrderChannel1783744200000`, NestJS `sha-199f185`; khớp `LastTypeORMMigration` trong `embed.go` của Go). Go nâng
   baseline thì sửa cả hai hằng `NEST_LAST_MIGRATION`/`NEST_MIGRATION_COUNT` đầu script.
 - **Bẫy đã chặn:** `.env` quán có `R2_ACCOUNT_ID` (sao lưu NestJS) — compose Go cố ý KHÔNG truyền `R2_*`, nếu không Go
   bật driver ảnh R2 và từ chối khởi động vì thiếu `R2_BUCKET`. Container Go chạy uid `100:101` (= user `app` của ảnh

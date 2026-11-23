@@ -6,7 +6,7 @@
 #     | bash -s -- --go-tag sha-a1b2c3d
 #
 # Bộ NestJS (docker-compose.yml + install/erp.sh) KHÔNG đổi gì — vẫn là mặc định. Script này chạy trên một bản cài
-# NestJS ĐANG CÓ (thư mục ~/fnberp, database đứng ở migration TypeORM 157), rồi:
+# NestJS ĐANG CÓ (thư mục ~/fnberp, database đứng ở migration TypeORM 158), rồi:
 #   1. kiểm đầu vào (tag ảnh, .env, database đúng mốc) — sai thì dừng, CHƯA đụng gì
 #   2. bổ sung .env: JWT_SECRET_GO (secret riêng của Go), vai trcf_app nếu quán chưa tách vai
 #   3. kéo ảnh Go (lỗi token/mạng thì dừng khi NestJS vẫn chạy)
@@ -36,8 +36,8 @@ GO_IMAGE_REPO="ghcr.io/nguyentrucanhtuan/trcf-erp-backend-go"
 # Mốc database NestJS mà baseline goose của Go nhận — PHẢI khớp LastTypeORMMigration / TypeORMMigrationCount trong
 # trcf_erp_backend_golang/internal/migrations/embed.go. `migrate bootstrap` tự kiểm lại lần nữa; ở đây kiểm sớm để
 # dừng TRƯỚC khi tắt NestJS.
-NEST_LAST_MIGRATION="CreateAttendanceGpsPunches1783744100000"
-NEST_MIGRATION_COUNT="157"
+NEST_LAST_MIGRATION="ZaloOrderChannel1783744200000"
+NEST_MIGRATION_COUNT="158"
 KEEP_DUMPS=5
 
 while [ $# -gt 0 ]; do
