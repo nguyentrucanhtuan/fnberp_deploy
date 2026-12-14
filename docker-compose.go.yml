@@ -129,6 +129,11 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       ZALO_APP_SECRET: ${ZALO_APP_SECRET:-}
       ZALO_CHECKOUT_API_BASE: ${ZALO_CHECKOUT_API_BASE-}
+      # Thông báo đẩy đơn hàng (Web Push). Thiếu một trong ba ⇒ tính năng TẮT (đơn vẫn chạy). Sinh cặp khoá:
+      # `go run ./cmd/vapid-keys` ở trcf_erp_backend_golang. Đổi cặp khoá ⇒ mọi máy đã bật phải bật lại.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT-}
       UPLOADS_DIR: /app/uploads
       UPLOADS_BASE_URL: ${UPLOADS_BASE_URL-}
       # ⚠️ CỐ Ý KHÔNG truyền R2_*: .env của quán có R2_ACCOUNT_ID cho sao lưu NestJS; Go thấy biến này là bật driver ẢNH
