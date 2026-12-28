@@ -17,10 +17,10 @@ phải làm một lần** để lệnh cài một dòng chạy được.
 - Cắm dây/wifi **cùng mạng** với máy thu ngân + tablet bếp
 - Đặt **IP tĩnh** (hoặc DHCP reservation ở router) — nếu không, mai IP đổi là mọi máy mất kết nối
 
-**③ Gửi khách lệnh cài** — [README.md](README.md) phần A, hai lệnh: cài Docker, rồi `erp.sh`
-kèm token. Máy mới thì `erp.sh` tự gọi `install/db-moi.sh` dựng database trắng (ảnh backend
-sau 055 chưa tự làm được). **Có bản mới đã chạy ổn ở một quán ⇒ đổi `DEFAULT_BACKEND_TAG` /
-`DEFAULT_APP_TAG` đầu `install/erp.sh`** — đó là bản khách nhận khi cài mới.
+**③ Gửi khách lệnh cài** — [README.md](README.md) phần A, hai lệnh: cài Docker, rồi `erp-go.sh` kèm token
+(dựng thẳng backend Go trên máy trắng, không qua NestJS). **Có bản mới đã chạy ổn ở một quán ⇒ đổi `DEFAULT_GO_TAG` /
+`DEFAULT_APP_TAG` đầu `install/erp-go.sh`** — đó là bản khách nhận khi cài mới. Cập nhật máy đã cài: `deploy-go.sh
+--go-tag … --app-tag …`. `erp.sh` + `db-moi.sh` chỉ còn cho quán đang chạy NestJS.
 
 **④ Bàn giao**
 - Chỉ khách mở địa chỉ đó trên máy thu ngân / tablet / điện thoại (cùng wifi)

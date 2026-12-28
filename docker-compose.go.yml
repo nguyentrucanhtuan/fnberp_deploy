@@ -82,6 +82,22 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Quán MỚI trên database trắng: superuser đầu tiên + kho/PTTT/quầy/cấu hình ban đầu (install/erp-go.sh). Quán đã có tài
+  # khoản thì không ghi gì. Cần ảnh Go có /init-shop.
+  go_init:
+    image: *go-image
+    pull_policy: missing
+    profiles: ["tools"]
+    entrypoint: ["/init-shop"]
+    environment:
+      MIGRATION_DATABASE_URL: *owner-url
+      ADMIN_SEED_EMAIL: ${ADMIN_SEED_EMAIL-}
+      ADMIN_SEED_PASSWORD: ${ADMIN_SEED_PASSWORD-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   # Dựng/ghép vai trcf_app (chỉ DML, RLS FORCE) + trcf_bypass bằng ĐÚNG mật khẩu trong .env ⇒ NestJS lùi về vẫn nối được.
   go_roles:
     image: *go-image
