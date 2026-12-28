@@ -25,6 +25,10 @@ tự sinh mật khẩu, tự khởi động. Bạn chỉ việc mở trình duy�
 
 ---
 
+> **Từ 28/12/2026 máy MỚI cài bằng `install/erp-go.sh`** (backend Go, hai bước — xem [README](../README.md)). §2 và §4 dưới
+> đây mô tả bộ NestJS `erp.sh`, giữ cho quán cũ; tham số `--domain`, `--admin-email`, `--admin-password`, `--dir`,
+> `--http-port` của `erp-go.sh` giống hệt. Các mục migration một chiều / tách vai ở §7 không áp cho máy cài bằng `erp-go.sh`.
+
 ## 2. Cài đặt — một lệnh
 
 Đăng nhập vào máy chủ (trực tiếp hoặc qua SSH). Cài **2 bước**, dán lần lượt —

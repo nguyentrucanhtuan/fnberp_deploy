@@ -19,6 +19,7 @@
 # Tuỳ chọn:
 #   --go-tag sha-xxxxxxx   ảnh ghcr.io/nguyentrucanhtuan/trcf-erp-backend-go (bắt buộc lần đầu; lần sau mặc định
 #                          giữ tag trong .env). Chạy lại với tag mới = cập nhật bản Go (vẫn dump trước khi migrate).
+#   --app-tag sha-xxxxxxx  đổi luôn ảnh giao diện trcf-erp-frontend (bỏ trống = giữ bản đang chạy)
 #   --dir /duong/dan       thư mục cài (mặc định ~/fnberp)
 #   --rollback             LÙI về NestJS (bản lưu sẵn: bash ~/fnberp/deploy-go.sh --rollback): xoá COMPOSE_FILE khỏi .env rồi bật lại bộ docker-compose.yml.
 #                          Database giữ nguyên (NestJS bỏ qua bảng goose_db_version).
@@ -30,6 +31,7 @@ set -euo pipefail
 RAW_BASE="${TRCF_RAW_BASE:-https://raw.githubusercontent.com/nguyentrucanhtuan/fnberp_deploy/main}"
 INSTALL_DIR="${TRCF_DIR:-$HOME/fnberp}"
 GO_TAG=""
+NEW_APP_TAG=""
 ROLLBACK="no"
 GO_COMPOSE="docker-compose.go.yml"
 GO_IMAGE_REPO="ghcr.io/nguyentrucanhtuan/trcf-erp-backend-go"
@@ -43,6 +45,7 @@ KEEP_DUMPS=5
 while [ $# -gt 0 ]; do
   case "$1" in
     --go-tag)   GO_TAG="${2:-}"; shift 2 ;;
+    --app-tag)  NEW_APP_TAG="${2:-}"; shift 2 ;;
     --dir)      INSTALL_DIR="${2:-}"; shift 2 ;;
     --rollback) ROLLBACK="yes"; shift ;;
     -h|--help)  sed -n '2,32p' "$0" 2>/dev/null || true; exit 0 ;;
@@ -56,9 +59,14 @@ info() { printf '  \033[0;90m%s\033[0m\n' "$*"; }
 warn() { printf '  \033[1;33m!\033[0m %s\n' "$*"; }
 die()  { printf '\n\033[1;31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 
-cd "$INSTALL_DIR" 2>/dev/null || die "Không thấy $INSTALL_DIR — máy chưa cài TRCF ERP (chạy install/erp.sh trước)."
-[ -f .env ] || die "Thiếu $INSTALL_DIR/.env — máy chưa cài TRCF ERP (chạy install/erp.sh trước)."
-[ -f docker-compose.yml ] || die "Thiếu $INSTALL_DIR/docker-compose.yml — chạy install/erp.sh trước."
+cd "$INSTALL_DIR" 2>/dev/null || die "Không thấy $INSTALL_DIR — máy chưa cài TRCF ERP (máy mới: chạy install/erp-go.sh)."
+[ -f .env ] || die "Thiếu $INSTALL_DIR/.env — máy chưa cài TRCF ERP (máy mới: chạy install/erp-go.sh)."
+# Máy cài bằng install/erp-go.sh chưa từng có NestJS: không có docker-compose.yml, và không có đường lùi về NestJS.
+GO_NATIVE="no"
+if [ ! -f docker-compose.yml ]; then
+  grep -qE "^COMPOSE_FILE=$GO_COMPOSE" .env || die "Thiếu $INSTALL_DIR/docker-compose.yml — chạy install/erp.sh trước."
+  GO_NATIVE="yes"
+fi
 
 # Chạy qua `curl | bash` ⇒ stdin là chính nội dung script: MỌI lệnh docker phải `</dev/null`.
 if docker info >/dev/null 2>&1; then
@@ -70,7 +78,7 @@ fi
 DOCKER="$SUDO docker"
 # Luôn nêu -f tường minh: COMPOSE_FILE trong .env chỉ để phục vụ lệnh gõ tay của người vận hành.
 # ⚠️ Hai hàm này ĐÈ stdin bằng /dev/null — lệnh nào cần đọc stdin (pg_restore < dump) phải gọi $DOCKER compose trực tiếp.
-nest() { $DOCKER compose -f docker-compose.yml "$@" </dev/null; }
+nest() { [ "$GO_NATIVE" = "no" ] || return 0; $DOCKER compose -f docker-compose.yml "$@" </dev/null; }
 gocp() { $DOCKER compose -f "$GO_COMPOSE" "$@" </dev/null; }
 
 envv() { { grep -E "^$1=" .env || true; } | tail -1 | cut -d= -f2-; }
@@ -115,6 +123,7 @@ sql() { gocp exec -T postgres psql -U "$DBU" -d "$DBN" -v ON_ERROR_STOP=1 -At -c
 
 # ── Lùi về NestJS ──────────────────────────────────────────────────────────
 if [ "$ROLLBACK" = "yes" ]; then
+  [ "$GO_NATIVE" = "no" ] || die "Máy này cài thẳng bản Go, không có NestJS để lùi về. Muốn về bản Go cũ: khôi phục dump trong $INSTALL_DIR/backups-go/ rồi chạy lại với --go-tag cũ."
   step "Lùi về backend NestJS"
   unset_env COMPOSE_FILE
   ok "Đã xoá COMPOSE_FILE khỏi .env — lệnh docker compose về lại docker-compose.yml"
@@ -137,7 +146,8 @@ case "$GO_TAG" in
   "") die "Thiếu tag ảnh Go. Chạy lại kèm --go-tag sha-<commit> (hỏi nhà cung cấp)." ;;
   *)  die "Tag ảnh Go phải dạng sha-<commit> (đang là '$GO_TAG') — ảnh Go không có latest." ;;
 esac
-APP_TAG="$(envv APP_IMAGE_TAG)"
+case "$NEW_APP_TAG" in ""|sha-[0-9a-f]*) : ;; *) die "--app-tag phải dạng sha-<commit> (đang là '$NEW_APP_TAG')." ;; esac
+APP_TAG="${NEW_APP_TAG:-$(envv APP_IMAGE_TAG)}"
 case "$APP_TAG" in ""|latest) die "Thiếu APP_IMAGE_TAG trong .env — chạy install/erp.sh --update --app-tag sha-<commit> trước." ;; esac
 
 curl -fsSL "$RAW_BASE/$GO_COMPOSE" -o "$GO_COMPOSE.new" || die "Không tải được $GO_COMPOSE từ $RAW_BASE (kiểm tra mạng)."
@@ -175,7 +185,7 @@ if [ "$HAS_GOOSE" = "t" ]; then
   ok "Database đã chuyển Go từ trước (có goose_db_version) — bỏ qua bootstrap"
 elif [ "$HAS_GOOSE" = "f" ]; then
   HAS_MIG="$(sql "select to_regclass('public.migrations') is not null")"
-  [ "$HAS_MIG" = "t" ] || die "Database trắng (không có bảng migrations). Cài bằng install/erp.sh trước — deploy-go.sh chưa hỗ trợ máy trắng."
+  [ "$HAS_MIG" = "t" ] || die "Database trắng (không có bảng migrations). Máy mới thì cài bằng install/erp-go.sh."
   MIG_COUNT="$(sql "select count(*) from public.migrations")"
   MIG_LAST="$(sql "select name from public.migrations order by id desc limit 1")"
   if [ "$MIG_COUNT" != "$NEST_MIGRATION_COUNT" ] || [ "$MIG_LAST" != "$NEST_LAST_MIGRATION" ]; then
@@ -191,6 +201,7 @@ fi
 # ── 2. Ghi tag ảnh Go (SAU khi qua hết bước kiểm: máy đang chạy Go mà kiểm hỏng thì .env không lệch tag) ──
 PREV_GO_TAG="$(envv GO_BACKEND_IMAGE_TAG)"
 set_env GO_BACKEND_IMAGE_TAG "$GO_TAG"
+[ -z "$NEW_APP_TAG" ] || set_env APP_IMAGE_TAG "$NEW_APP_TAG"
 chmod 600 .env
 ok "GO_BACKEND_IMAGE_TAG=$GO_TAG${PREV_GO_TAG:+ (trước: $PREV_GO_TAG)}"
 
@@ -228,8 +239,13 @@ ok "Bản sao lưu: $INSTALL_DIR/$DUMP ($(du -h "$DUMP" | cut -f1))"
 # shellcheck disable=SC2012
 ls -1t backups-go/truoc-go-*.dump 2>/dev/null | tail -n +$((KEEP_DUMPS + 1)) | while read -r f; do rm -f "$f"; done
 
+if [ "$GO_NATIVE" = "yes" ]; then
+  BACK_HINT="Về bản trước: khôi phục $INSTALL_DIR/$DUMP rồi chạy lại deploy-go.sh --go-tag ${PREV_GO_TAG:-<tag cũ>}"
+else
+  BACK_HINT="Lùi về NestJS: bash $INSTALL_DIR/deploy-go.sh --rollback"
+fi
 RESTORE_HINT="Khôi phục: cd $INSTALL_DIR && docker compose -f $GO_COMPOSE exec -T postgres pg_restore -U $DBU -d $DBN --clean --if-exists < $DUMP
-  rồi lùi về NestJS: bash $INSTALL_DIR/deploy-go.sh --rollback"
+  $BACK_HINT"
 
 # ── 5. Schema + quyền ──────────────────────────────────────────────────────
 step "Chuyển schema sang Go"
@@ -254,13 +270,13 @@ step "Bật backend Go"
 set_env COMPOSE_FILE "$GO_COMPOSE"
 ok "COMPOSE_FILE=$GO_COMPOSE — lệnh docker compose trong $INSTALL_DIR nay nhắm bộ Go"
 gocp up -d --remove-orphans || die "Không bật được bộ Go. Xem: cd $INSTALL_DIR && docker compose logs backend
-  Lùi về NestJS: bash $INSTALL_DIR/deploy-go.sh --rollback"
+  $BACK_HINT"
 
 if ! wait_healthy gocp backend frontend_app; then
   die "Quá 5 phút bộ Go chưa healthy. Xem: cd $INSTALL_DIR && docker compose logs backend
-  Lùi về NestJS: bash $INSTALL_DIR/deploy-go.sh --rollback"
+  $BACK_HINT"
 fi
-gocp exec -T backend /healthcheck >/dev/null 2>&1 || die "Backend Go không trả /healthz. Lùi: bash $INSTALL_DIR/deploy-go.sh --rollback"
+gocp exec -T backend /healthcheck >/dev/null 2>&1 || die "Backend Go không trả /healthz. $BACK_HINT"
 RUNNING_IMG="$(gocp ps --format '{{.Service}} {{.Image}}' | awk '$1=="backend"{print $2}')"
 case "$RUNNING_IMG" in
   "$GO_IMAGE_REPO":*) ok "Backend đang chạy: $RUNNING_IMG" ;;
@@ -274,4 +290,4 @@ printf '  Địa chỉ          %s (như cũ)\n' "$(envv APP_URL)"
 printf '  Backend          %s\n' "$RUNNING_IMG"
 printf '  Sao lưu trước Go %s\n' "$INSTALL_DIR/$DUMP"
 printf '\n  \033[1;33mMọi máy (thu ngân, tablet bếp, màn khách) phải ĐĂNG NHẬP LẠI.\033[0m\n'
-printf '  Lùi về NestJS    bash %s/deploy-go.sh --rollback\n\n' "$INSTALL_DIR"
+printf '  %s\n\n' "$BACK_HINT"

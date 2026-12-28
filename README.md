@@ -9,7 +9,7 @@ Bản đầy đủ (sao lưu, migration, xử lý sự cố, lịch sử): [docs
 
 ## A. Cài ERP
 
-Cần: Ubuntu 22.04/24.04 · chip x86_64 (bộ cài tự kiểm) · 2 CPU · 4 GB RAM · 20 GB đĩa · tài khoản `root` hoặc có `sudo`
+Cần: Ubuntu 22.04 trở lên · chip x86_64 (bộ cài tự kiểm) · 2 CPU · 4 GB RAM · 20 GB đĩa · tài khoản `root` hoặc có `sudo`
 · token do nhà cung cấp cấp. Nên đặt IP tĩnh cho máy (hoặc DHCP reservation ở router).
 
 ### Bước 1 — Cài Docker
@@ -20,10 +20,10 @@ curl -fsSL https://raw.githubusercontent.com/nguyentrucanhtuan/fnberp_deploy/mai
 
 ### Bước 2 — Cài ERP
 
-Thay `<token>` rồi dán. Chờ 5–10 phút, cuối cùng màn hình in địa chỉ, tài khoản, mật khẩu.
+Thay `<token>` rồi dán. Chờ vài phút, cuối cùng màn hình in địa chỉ, tài khoản, mật khẩu.
 
 ```bash
-cd ~ && curl -fsSL https://raw.githubusercontent.com/nguyentrucanhtuan/fnberp_deploy/main/install/erp.sh | GHCR_TOKEN=<token> bash
+cd ~ && curl -fsSL https://raw.githubusercontent.com/nguyentrucanhtuan/fnberp_deploy/main/install/erp-go.sh | GHCR_TOKEN=<token> bash
 ```
 
 Xong. Hệ thống có sẵn kho tổng + kho quầy, 3 phương thức thanh toán, Quầy chính, cấu hình kho/quỹ,
@@ -44,12 +44,14 @@ docker compose logs -f     # xem log (Ctrl+C thoát)
 docker compose restart     # khởi động lại
 ```
 
-**Cập nhật lên bản mới** (giữ nguyên dữ liệu):
+**Cập nhật lên bản mới** (giữ nguyên dữ liệu, tự sao lưu trước):
 
 ```bash
-cd ~ && curl -fsSL https://raw.githubusercontent.com/nguyentrucanhtuan/fnberp_deploy/main/install/erp.sh \
-  | bash -s -- --update --backend-tag sha-<mới> --app-tag sha-<mới>
+bash ~/fnberp/deploy-go.sh --go-tag sha-<mới> --app-tag sha-<mới>
 ```
+
+> Quán cài bằng `erp.sh` trước 28/12/2026 còn chạy backend NestJS thì **không** dùng hai lệnh trên —
+> xem [docs/README-CHI-TIET.md](docs/README-CHI-TIET.md) §7 hoặc hỏi nhà cung cấp.
 
 > ⛔ **Không bao giờ chạy `docker compose down -v`** — cờ `-v` xoá sạch dữ liệu.
 
