@@ -6,7 +6,7 @@
 #
 # Chỉ làm đúng một việc: cài Docker Engine + Docker Compose plugin từ repo
 # CHÍNH THỨC của Docker, bật dịch vụ, thêm tài khoản hiện tại vào nhóm docker.
-# KHÔNG đụng gì tới TRCF ERP — cài ERP là bước 2 (install/erp.sh).
+# KHÔNG đụng gì tới TRCF ERP — cài ERP là bước 2 (install/erp-go.sh).
 #
 # Máy đã có Docker sẵn thì script tự nhận ra và bỏ qua.
 # ═══════════════════════════════════════════════════════════════════════════
@@ -96,5 +96,5 @@ printf '  \033[1;33mLưu ý: đăng xuất rồi đăng nhập lại (hoặc gõ
 printf '  lệnh docker mà không cần sudo. Không làm cũng được — bước 2 tự xoay xở.\033[0m\n\n'
 fi
 printf '  Tiếp bước 2 — cài TRCF ERP:\n\n'
-printf '    \033[1;36mcurl -fsSL https://raw.githubusercontent.com/nguyentrucanhtuan/fnberp_deploy/main/install/erp.sh \\\n'
+printf '    \033[1;36mcurl -fsSL https://raw.githubusercontent.com/nguyentrucanhtuan/fnberp_deploy/main/install/erp-go.sh \\\n'
 printf '      | GHCR_TOKEN=<token> bash\033[0m\n\n'

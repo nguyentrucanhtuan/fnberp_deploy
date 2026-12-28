@@ -160,7 +160,7 @@ services:
 
   frontend_app:
     image: ghcr.io/nguyentrucanhtuan/trcf-erp-frontend:${APP_IMAGE_TAG:-chua-dat-APP_IMAGE_TAG}
-    pull_policy: always
+    pull_policy: missing # tag sha bất biến, như backend: có ảnh rồi thì bật lại được cả khi mất mạng
     restart: unless-stopped
     depends_on:
       backend:
